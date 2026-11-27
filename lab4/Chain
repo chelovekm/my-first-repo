@@ -1,0 +1,58 @@
+from abc import ABC, abstractmethod
+
+#Интерфейс обработчика
+class SupportHandler(ABC):
+    def __init__(self):
+        self._next_handler = None
+
+    def set_next(self, handler):
+        self._next_handler = handler
+        return handler # Позволяет выстраивать цепочку в строку: h1.set_next(h2).set_next(h3)
+
+    @abstractmethod
+    def handle(self, request_type: str, message: str):
+        if self._next_handler:
+            return self._next_handler.handle(request_type, message)
+        else:
+            print(f"Запрос '{message}' ({request_type}) не может быть обработан ни одним сотрудником.")
+
+#Конкретные обработчики
+class JuniorSupport(SupportHandler):
+    def handle(self, request_type: str, message: str):
+        if request_type == "password":
+            print(f"[Младшая поддержка] Сбросила пароль по запросу: '{message}'")
+        else:
+            print("[Младшая поддержка] Не моя зона ответственности, передаю дальше...")
+            super().handle(request_type, message)
+
+class SeniorSupport(SupportHandler):
+    def handle(self, request_type: str, message: str):
+        if request_type == "software":
+            print(f"[Старшая поддержка] Исправила баг в приложении по запросу: '{message}'")
+        else:
+            print("[Старшая поддержка] Слишком сложно для меня, передаю дальше...")
+            super().handle(request_type, message)
+
+class AdminSupport(SupportHandler):
+    def handle(self, request_type: str, message: str):
+        if request_type == "hardware":
+            print(f"[Системный администратор] Заменил сгоревший узел по запросу: '{message}'")
+        else:
+            print("[Системный администратор] Неизвестный тип проблемы, передаю дальше...")
+            super().handle(request_type, message)
+
+# Пример использования:
+print("\n--- Паттерн: Цепочка обязанностей ---")
+# Выстраиваем цепочку: Junior -> Senior -> Admin
+support_chain = JuniorSupport()
+support_chain.set_next(SeniorSupport()).set_next(AdminSupport())
+
+# Проверяем разные запросы
+print("Запрос 1 (Пароль):")
+support_chain.handle("password", "Забыл пароль от корпоративной почты")
+
+print("\nЗапрос 2 (Софт):")
+support_chain.handle("software", "Вылетает среда разработки при компиляции")
+
+print("\nЗапрос 3 (Железо):")
+support_chain.handle("hardware", "Сгорел блок питания на сервере БД")
